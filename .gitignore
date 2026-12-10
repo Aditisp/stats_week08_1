@@ -1,0 +1,4 @@
+.venv/
+_pycache_/
+_marimo_/
+.DS_Store
