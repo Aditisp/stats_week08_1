@@ -163,7 +163,7 @@ def _(analysis_df, mo, np, sm, smf):
     nb_alpha = float(np.exp(_alpha_search.x))
     nb_fit = _fit_nb(nb_alpha)
 
-    mo.md(
+    c = mo.md(
         f"**Operating hours used:** {int(poisson_fit.nobs):,}  \n"
         f"**Poisson converged:** {poisson_fit.converged}  \n"
         f"**Negative binomial converged:** {nb_fit.converged}  \n"
@@ -215,25 +215,25 @@ def _(mo, nb_fit, np, pd, poisson_fit):
         index=_coef.index,
     ).reset_index(drop=True)
 
-    mo.ui.table(effects_df.round(2), page_size=10, selection=None)
+    d = mo.ui.table(effects_df.round(2), page_size=10, selection=None)
     return (effects_df,)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # What drives hourly rentals?
+    <!-- # What drives hourly rentals?
 
     - **Time of day.** Both models estimate about **87% fewer rentals at 04:00 than at 08:00**. At 18:00, Poisson estimates **14.5% more** rentals than at 08:00, while the negative binomial estimates **0.5% fewer**.
     - **Season and day type.** Both models estimate fewer rentals in winter than in spring (**55% fewer with Poisson, 42% fewer with the negative binomial**) and on holidays compared with regular weekdays (**18% and 23% fewer**, respectively).
     - **Weather.** Both models estimate more rentals as temperatures rise and fewer as rainfall increases. For each additional **1 mm of rain**, Poisson estimates **43% fewer** rentals and the negative binomial estimates **12% fewer**.
 
-    Each comparison holds the other predictors fixed. The models agree on the direction of several effects, but the choice of model matters for how much of a drop planners expect in rain and whether 18:00 is busier than 08:00.
+    Each comparison holds the other predictors fixed. The models agree on the direction of several effects, but the choice of model matters for how much of a drop planners expect in rain and whether 18:00 is busier than 08:00. -->
     """)
 
 
 @app.cell
-def _(analysis_df, mo, nb_alpha, nb_fit, np, pd, poisson_fit):
+def _(analysis_df, nb_alpha, nb_fit, np, pd, poisson_fit):
     def _():
         ### Compute Pearson residuals for Poisson and Negative Binomial models
         mu_pois = poisson_fit.fittedvalues
@@ -279,12 +279,12 @@ def _(analysis_df, mo, nb_alpha, nb_fit, np, pd, poisson_fit):
             ],
             ignore_index=True,
         )
-        return mo.vstack(
-            [
-                mo.md("### Pearson Residuals Summary (Mean & RMS Pearson Residual by Subgroup)"),
-                mo.ui.table(pearson_summary_df.round(3), page_size=15, selection=None),
-            ]
-        )
+        # return mo.vstack(
+        #     [
+        #         mo.md("### Pearson Residuals Summary (Mean & RMS Pearson Residual by Subgroup)"),
+        #         mo.ui.table(pearson_summary_df.round(3), page_size=15, selection=None),
+        #     ]
+        # )
 
 
     _()
@@ -347,7 +347,7 @@ def _(analysis_df, nb_fit, np, pd, poisson_fit):
 
 
 @app.cell
-def _(analysis_df, mo, nb_alpha, nb_fit, np, pd, poisson_fit):
+def _(analysis_df, nb_alpha, nb_fit, np, pd, poisson_fit):
     def _():
         ### Simulate 5th to 95th percentile ranges for a typical hour (Poisson vs. NB)
         rng = np.random.default_rng(42)
@@ -412,20 +412,20 @@ def _(analysis_df, mo, nb_alpha, nb_fit, np, pd, poisson_fit):
             f"median temp = `{typical_profile['temperature'].iloc[0]:.1f}°C`, "
             f"median rain = `{typical_profile['rainfall'].iloc[0]:.1f} mm` (`n = {n_draws:,}` draws)"
         )
-        return mo.vstack(
-            [
-                mo.md("### Typical-Hour Simulation (5th–95th Percentile Range)"),
-                mo.md(profile_note),
-                mo.ui.table(sim_comparison_df.round(1), selection=None),
-            ]
-        )
+        # return mo.vstack(
+        #     [
+        #         mo.md("### Typical-Hour Simulation (5th–95th Percentile Range)"),
+        #         mo.md(profile_note),
+        #         mo.ui.table(sim_comparison_df.round(1), selection=None),
+        #     ]
+        # )
 
 
     _()
 
 
 @app.cell
-def _(mo, nb_alpha, nb_fit, poisson_fit, sim_comparison_df):
+def _(nb_fit, poisson_fit, sim_comparison_df):
 
     comparison_df = sim_comparison_df.copy()
 
@@ -471,39 +471,39 @@ def _(mo, nb_alpha, nb_fit, poisson_fit, sim_comparison_df):
         recommendation = "Further validation required"
         reason = "No clear winner from current diagnostics."
 
-    mo.md(f"""
-    # Model Recommendation Summary
+    # mo.md(f"""
+    # # Model Recommendation Summary
 
-    ## Recommended model: {recommendation}
+    # ## Recommended model: {recommendation}
 
-    **Reason:** {reason}
+    # **Reason:** {reason}
 
-    | Metric | Poisson | Negative Binomial |
-    |---|---:|---:|
-    | Log-likelihood | {poisson_ll:.2f} | {nb_ll:.2f} |
-    | Convergence | {poisson_fit.converged} | {nb_fit.converged} |
-    | P05 at 08:00 | {p05_pois:.0f} | {p05_nb:.0f} |
-    | P95 at 08:00 | {p95_pois:.0f} | {p95_nb:.0f} |
-    | Interval width | {poisson_width:.0f} | {nb_width:.0f} |
+    # | Metric | Poisson | Negative Binomial |
+    # |---|---:|---:|
+    # | Log-likelihood | {poisson_ll:.2f} | {nb_ll:.2f} |
+    # | Convergence | {poisson_fit.converged} | {nb_fit.converged} |
+    # | P05 at 08:00 | {p05_pois:.0f} | {p05_nb:.0f} |
+    # | P95 at 08:00 | {p95_pois:.0f} | {p95_nb:.0f} |
+    # | Interval width | {poisson_width:.0f} | {nb_width:.0f} |
 
-    ### Business interpretation
+    # ### Business interpretation
 
-    The Poisson model assumes variance equals the expected count.
+    # The Poisson model assumes variance equals the expected count.
 
-    The Negative Binomial model allows additional variation:
+    # The Negative Binomial model allows additional variation:
 
-    Variance = μ + αμ²
+    # Variance = μ + αμ²
 
-    Estimated dispersion parameter: **α = {nb_alpha:.4f}**.
+    # Estimated dispersion parameter: **α = {nb_alpha:.4f}**.
 
-    ### Operational recommendation
+    # ### Operational recommendation
 
-    Use the prediction intervals to understand potential hourly demand,
-    identify uncertain periods and plan appropriate spare-bike capacity.
+    # Use the prediction intervals to understand potential hourly demand,
+    # identify uncertain periods and plan appropriate spare-bike capacity.
 
-    The recommendation is provisional until both models are tested
-    against held-out data.
-    """)
+    # The recommendation is provisional until both models are tested
+    # against held-out data.
+    # """)
 
 
 @app.cell
@@ -820,21 +820,21 @@ def _(mo):
         label="Select grouping dimension",
     )
 
-
     return (resid_dim_dropdown,)
 
 
 @app.cell
-def _(nb_fit, pearson_summary_df):
-    print("Negative Binomial model:", nb_fit is not None)
+def _():
+    # print("Negative Binomial model:", nb_fit is not None)
 
-    print("Residual columns:")
-    print(pearson_summary_df.columns.tolist())
+    # print("Residual columns:")
+    # print(pearson_summary_df.columns.tolist())
 
-    print("\nResidual results:")
-    print(pearson_summary_df[
-        ["category", "pois_rmse_resid", "nb_rmse_resid"]
-    ].head(10))
+    # print("\nResidual results:")
+    # print(pearson_summary_df[
+    #     ["category", "pois_rmse_resid", "nb_rmse_resid"]
+    # ].head(10))
+    return
 
 
 @app.cell
@@ -896,7 +896,7 @@ def _(alt, pd, pearson_summary_df, resid_dim_dropdown):
         height=350,
     )
 
-    resid_chart
+    # resid_chart
     return (resid_chart,)
 
 
@@ -919,7 +919,7 @@ def _(analysis_df, mo, nb_alpha, nb_fit, poisson_fit):
     """
     )
 
-    kpi_cards
+    # kpi_cards
     return (kpi_cards,)
 
 
@@ -1044,7 +1044,7 @@ def _(
         )
     )
 
-    sim_hist_chart
+    # sim_hist_chart
     return dashboard_scenario_df, sim_hist_chart
 
 
@@ -1095,7 +1095,7 @@ def _(alt, effects_df):
         )
     )
 
-    multipliers_chart
+    # multipliers_chart
     return (multipliers_chart,)
 
 
